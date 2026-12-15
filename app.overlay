@@ -1,0 +1,92 @@
+#include <zephyr/dt-bindings/display/panel.h>
+
+/ {
+	chosen {
+		zephyr,display = &ili9488;
+		zephyr,touch = &ft6236;
+	};
+
+	backlight_reg: backlight_regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "display_backlight";
+		enable-gpios = <&gpio1 0 GPIO_ACTIVE_HIGH>;
+		regulator-boot-on;
+	};
+
+	mipi_dbi_ili9488 {
+		compatible = "zephyr,mipi-dbi-spi";
+		spi-dev = <&spi3>;
+		dc-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpio0 4 GPIO_ACTIVE_LOW>;
+		write-only;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		ili9488: ili9488@0 {
+			compatible = "ilitek,ili9488";
+			mipi-max-frequency = <27000000>;
+			reg = <0>;
+			width = <320>;
+			height = <480>;
+			pixel-format = <PANEL_PIXEL_FORMAT_RGB_888>;
+			rotation = <180>;
+			h-mirror;
+			red-blue-swap;
+		};
+	};
+};
+
+&pinctrl {
+	spim3_default: spim3_default {
+		group1 {
+			pinmux = <SPIM3_MISO_GPIO19>;
+		};
+		group2 {
+			pinmux = <SPIM3_MOSI_GPIO18>,
+				 <SPIM3_SCLK_GPIO5>;
+			output-low;
+		};
+	};
+
+	i2c0_default: i2c0_default {
+		group1 {
+			pinmux = <I2C0_SDA_GPIO23>,
+				 <I2C0_SCL_GPIO22>;
+			bias-pull-up;
+			drive-open-drain;
+			output-high;
+		};
+	};
+};
+
+&spi2 {
+	status = "disabled";
+};
+
+&i2c0 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+	sda-gpios = <&gpio0 23 GPIO_OPEN_DRAIN>;
+	scl-gpios = <&gpio0 22 GPIO_OPEN_DRAIN>;
+	pinctrl-0 = <&i2c0_default>;
+	pinctrl-names = "default";
+
+	ft6236: ft6236@38 {
+		compatible = "focaltech,ft5336";
+		reg = <0x38>;
+		swapped-x-y;
+		screen-width = <480>;
+		screen-height = <320>;
+	};
+};
+
+&spi3 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	pinctrl-0 = <&spim3_default>;
+	pinctrl-names = "default";
+	dma-enabled;
+	dummy-comp;
+	cs-gpios = <&gpio0 15 GPIO_ACTIVE_LOW>;
+};
